@@ -1,0 +1,17 @@
+[package]
+name = "rust-gpt"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+dioxus = "0.6.3"
+dioxus-desktop = "0.6.3"
+anyhow = "1.0.82"
+candle-core = "0.9.1"
+candle-nn = "0.9.1"
+candle-transformers = "0.9.1"
+hf-hub = "0.4.3"
+tokenizers = "0.19.1"
+serde = { version = "1.0.197", features = ["derive"] }
+serde_json = "1.0.115"
+tokio = { version = "1.36.0", features = ["full"] }

@@ -1,170 +1,13 @@
-// use anyhow::{Error as E, Result};
-// use candle_core::{Device, Tensor};
-// use candle_transformers::models::gemma::{Config, Model as GemmaModel};
-// use hf_hub::{api::sync::Api, Repo, RepoType};
-// use tokenizers::Tokenizer;
-
-// pub struct LLM {
-//     model: GemmaModel,
-//     tokenizer: Tokenizer,
-//     device: Device,
-// }
-
-// impl LLM {
-//     pub fn new() -> Result<Self> {
-//         // Use a specific revision of the model and tokenizer
-//         let model_id = "google/gemma-2b-it".to_string();
-//         let revision = "main".to_string();
-//         let api = Api::new()?;
-//         let repo = api.repo(Repo::new(model_id, RepoType::Model));
-
-//         // Download the model weights and config
-//         let config_filename = repo.get("config.json")?;
-//         let tokenizer_filename = repo.get("tokenizer.json")?;
-//         let weights_filename = repo.get("model.safetensors")?;
-
-//         // Load the model config
-//         let config = std::fs::read_to_string(config_filename)?;
-//         let config: Config = serde_json::from_str(&config)?;
-
-//         // Load the tokenizer
-//         let tokenizer = Tokenizer::from_file(tokenizer_filename).map_err(E::msg)?;
-
-//         // Load the model
-//         let device = Device::Cpu; // Or Device::new_cuda(0)?;
-//         let vb = unsafe { candle_nn::VarBuilder::from_mmaped_safetensors(&[weights_filename], candle_core::DType::F32, &device)? };
-//         // Corrected: Add the boolean flag to new()
-//         let model = GemmaModel::new(false, &config, vb)?;
-
-//         Ok(Self {
-//             model,
-//             tokenizer,
-//             device,
-//         })
-//     }
-
-//     pub fn get_response(&mut self, prompt: &str) -> Result<String> {
-//         let tokens = self.tokenizer.encode(prompt, true).map_err(E::msg)?.get_ids().to_vec();
-//         let mut tokens = vec![tokens];
-//         let mut generated_tokens = 0;
-//         let mut response = String::new();
-
-//         let eos_token = match self.tokenizer.get_vocab(true).get("<eos>") {
-//             Some(token) => *token,
-//             None => return Err(E::msg("eos token not found")),
-//         };
-
-//         for index in 0..100 { // Generate up to 100 tokens
-//             let context_size = if index > 0 { 1 } else { tokens[0].len() };
-//             let start_pos = tokens[0].len() - context_size;
-//             let input = Tensor::new(&tokens[0][start_pos..], &self.device)?.unsqueeze(0)?;
-//             let logits = self.model.forward(&input, start_pos)?;
-//             let logits = logits.squeeze(0)?.to_dtype(candle_core::DType::F32)?;
-
-//             let next_token = logits.argmax(logits.dims().len() - 1)?.to_scalar::<u32>()?;
-//             tokens[0].push(next_token);
-
-//             if next_token == eos_token {
-//                 break;
-//             }
-
-//             let token = self.tokenizer.decode(&[next_token], true).map_err(E::msg)?;
-//             response.push_str(&token);
-//             generated_tokens += 1;
-//         }
-
-//         Ok(response)
-//     }
-// }
-
-
-// use anyhow::{Error as E, Result};
-// use candle_core::{Device, Tensor};
-// use candle_transformers::models::gemma::{Config, Model as GemmaModel};
-// use hf_hub::{api::sync::Api, Repo, RepoType};
-// use tokenizers::Tokenizer;
-
-// pub struct LLM {
-//     model: GemmaModel,
-//     tokenizer: Tokenizer,
-//     device: Device,
-// }
-
-// impl LLM {
-//     pub fn new() -> Result<Self> {
-//         // Use a specific revision of the model and tokenizer
-//         let model_id = "google/gemma-2b-it".to_string();
-//         let revision = "main".to_string();
-//         let api = Api::new()?;
-//         let repo = api.repo(Repo::new(model_id, RepoType::Model));
-
-//         // Download the model weights and config
-//         let config_filename = repo.get("config.json")?;
-//         let tokenizer_filename = repo.get("tokenizer.json")?;
-//         let weights_filename = repo.get("model.safetensors")?;
-
-//         // Load the model config
-//         let config = std::fs::read_to_string(config_filename)?;
-//         let config: Config = serde_json::from_str(&config)?;
-
-//         // Load the tokenizer
-//         let tokenizer = Tokenizer::from_file(tokenizer_filename).map_err(E::msg)?;
-
-//         // Load the model
-//         let device = Device::Cpu; // Or Device::new_cuda(0)?;
-//         let vb = unsafe { candle_nn::VarBuilder::from_mmaped_safetensors(&[weights_filename], candle_core::DType::F32, &device)? };
-//         let model = GemmaModel::new(false, &config, vb)?;
-
-//         Ok(Self {
-//             model,
-//             tokenizer,
-//             device,
-//         })
-//     }
-
-//     pub fn get_response(&mut self, prompt: &str) -> Result<String> {
-//         let tokens = self.tokenizer.encode(prompt, true).map_err(E::msg)?.get_ids().to_vec();
-//         let mut tokens = vec![tokens];
-//         let mut generated_tokens = 0;
-//         let mut response = String::new();
-
-//         let eos_token = match self.tokenizer.get_vocab(true).get("<eos>") {
-//             Some(token) => *token,
-//             None => return Err(E::msg("eos token not found")),
-//         };
-
-//         for index in 0..100 { // Generate up to 100 tokens
-//             let context_size = if index > 0 { 1 } else { tokens[0].len() };
-//             let start_pos = tokens[0].len() - context_size;
-//             let input = Tensor::new(&tokens[0][start_pos..], &self.device)?.unsqueeze(0)?;
-//             let logits = self.model.forward(&input, start_pos)?;
-//             let logits = logits.squeeze(0)?.to_dtype(candle_core::DType::F32)?;
-
-//             let next_token = logits.argmax(logits.dims().len() - 1)?.to_scalar::<u32>()?;
-//             tokens[0].push(next_token);
-
-//             if next_token == eos_token {
-//                 break;
-//             }
-
-//             let token = self.tokenizer.decode(&[next_token], true).map_err(E::msg)?;
-//             response.push_str(&token);
-//             generated_tokens += 1;
-//         }
-
-//         Ok(response)
-//     }
-// }
-
 use anyhow::{Error as E, Result};
-use candle_core::{Device, Tensor};
-use candle_transformers::models::gemma::{Config, Model as GemmaModel};
+use candle_core::{Device, Tensor, DType};
+use candle_transformers::models::phi::{Config, Model as PhiModel};
 use hf_hub::{api::sync::Api, Repo, RepoType};
 use tokenizers::Tokenizer;
 use std::time::Instant;
+use candle_nn::VarBuilder;
 
 pub struct LLM {
-    model: GemmaModel,
+    model: PhiModel,
     tokenizer: Tokenizer,
     device: Device,
 }
@@ -175,7 +18,7 @@ impl LLM {
         tracing::info!("Starting LLM initialization...");
 
         // Use a specific model - you can change this to a smaller model for testing
-        let model_id = "google/gemma-3-270m-it".to_string();
+        let model_id = "microsoft/phi-1_5".to_string();
         let api = Api::new()?;
         let repo = api.repo(Repo::new(model_id.clone(), RepoType::Model));
 
@@ -188,8 +31,7 @@ impl LLM {
         let tokenizer_filename = repo.get("tokenizer.json")
             .map_err(|e| E::msg(format!("Failed to download tokenizer.json: {}", e)))?;
             
-        let weights_filename = repo.get("model.safetensors")
-            .map_err(|e| E::msg(format!("Failed to download model.safetensors: {}", e)))?;
+        let weights_filename = repo.get("model.safetensors")?;
 
         tracing::info!("Model files downloaded, loading configuration...");
 
@@ -220,14 +62,14 @@ impl LLM {
         };
 
         let vb = unsafe { 
-            candle_nn::VarBuilder::from_mmaped_safetensors(
+            VarBuilder::from_mmaped_safetensors(
                 &[weights_filename], 
-                candle_core::DType::F32, 
+                DType::F32,
                 &device
             )?
         };
 
-        let model = GemmaModel::new(false, &config, vb)
+        let model = PhiModel::new(&config, vb)
             .map_err(|e| E::msg(format!("Failed to create model: {}", e)))?;
 
         let duration = start_time.elapsed();
@@ -241,10 +83,11 @@ impl LLM {
     }
 
     pub fn get_response(&mut self, prompt: &str) -> Result<String> {
+        self.model.clear_kv_cache();
         tracing::debug!("Generating response for prompt: {}", prompt);
         
-        // Format the prompt for Gemma chat format
-        let formatted_prompt = format!("<start_of_turn>user\n{}<end_of_turn>\n<start_of_turn>model\n", prompt);
+        // Format the prompt for Phi-2 QA format
+        let formatted_prompt = format!("Instruct: {}\nOutput:", prompt);
         
         let tokens = self.tokenizer
             .encode(formatted_prompt, true)
@@ -257,29 +100,20 @@ impl LLM {
 
         // Get special tokens with better error handling
         let vocab = self.tokenizer.get_vocab(true);
-        let eos_token = vocab.get("<end_of_turn>")
-            .or_else(|| vocab.get("</s>"))
-            .or_else(|| vocab.get("<eos>"))
+        let eos_token = vocab.get("<|endoftext|>")
             .copied()
-            .unwrap_or(1); // fallback to a common EOS token ID
+            .unwrap_or(50256); // fallback to a common EOS token ID for gpt2
 
         let max_tokens = 256; // Increased token limit
-        let _start_pos = 0; // Prefix with underscore to suppress warning
 
-        for i in 0..max_tokens {
-            let context_size = if i == 0 { all_tokens.len() } else { 1 };
-            let input_start = all_tokens.len().saturating_sub(context_size);
-            
-            let input_tokens = &all_tokens[input_start..];
-            let input = Tensor::new(input_tokens, &self.device)?
-                .unsqueeze(0)?;
-
-            let logits = self.model.forward(&input, input_start)?;
+        for index in 0..max_tokens {
+            let context_size = if index > 0 { 1 } else { all_tokens.len() };
+            let start_pos = all_tokens.len().saturating_sub(context_size);
+            let ctxt = &all_tokens[start_pos..];
+            let input = Tensor::new(ctxt, &self.device)?.unsqueeze(0)?;
+            let logits = self.model.forward(&input)?;
             let logits = logits.squeeze(0)?.to_dtype(candle_core::DType::F32)?;
-
-            // Get the last token's logits
-            let last_logits = logits.get(logits.dims()[0] - 1)?;
-            let next_token = last_logits.argmax(0)?.to_scalar::<u32>()?;
+            let next_token = logits.argmax(0)?.to_scalar::<u32>()?;
 
             all_tokens.push(next_token);
 
@@ -289,19 +123,15 @@ impl LLM {
             }
 
             // Decode and add to response
-            if let Ok(decoded) = self.tokenizer.decode(&[next_token], false) {
-                // Skip special tokens in output
-                if !decoded.starts_with('<') || !decoded.ends_with('>') {
-                    response.push_str(&decoded);
-                }
+            if let Ok(decoded) = self.tokenizer.decode(&[next_token], true) {
+                response.push_str(&decoded);
             }
         }
 
         // Clean up the response
         let response = response
             .trim()
-            .replace("<end_of_turn>", "")
-            .replace("<start_of_turn>", "")
+            .replace("<|endoftext|>", "")
             .trim()
             .to_string();
 
@@ -312,5 +142,28 @@ impl LLM {
         }
 
         Ok(response)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_llm_get_response() {
+        // Initialize the logger to see the output from the LLM module
+        let _ = tracing_subscriber::fmt::try_init();
+
+        println!("Loading LLM for test...");
+        let mut llm = LLM::new().expect("Failed to create LLM");
+        println!("LLM loaded successfully for test.");
+
+        let prompt = "Hello, who are you?";
+        println!("Test Prompt: {}", prompt);
+
+        let response = llm.get_response(prompt).expect("Failed to get response");
+        println!("Test Response: {}", response);
+
+        assert!(!response.is_empty());
     }
 }

@@ -80,3 +80,6 @@ inherits = "dev"
 
 [profile.android-dev]
 inherits = "dev"
+
+[dev-dependencies]
+tracing-subscriber = "0.3"

@@ -162,11 +162,15 @@ use candle_transformers::models::gemma::{Config, Model as GemmaModel};
 use hf_hub::{api::sync::Api, Repo, RepoType};
 use tokenizers::Tokenizer;
 use std::time::Instant;
+use crate::vector_store::VectorStore;
+use crate::doc_loader;
+use std::path::Path;
 
 pub struct LLM {
     model: GemmaModel,
     tokenizer: Tokenizer,
     device: Device,
+    vector_store: VectorStore,
 }
 
 impl LLM {
@@ -233,18 +237,31 @@ impl LLM {
         let duration = start_time.elapsed();
         tracing::info!("LLM initialized successfully in {:.2} seconds", duration.as_secs_f32());
 
+        let vector_store = VectorStore::new()?;
+
         Ok(Self {
             model,
             tokenizer,
             device,
+            vector_store,
         })
+    }
+
+    pub fn add_document<P: AsRef<Path>>(&mut self, path: P) -> Result<()> {
+        let text = doc_loader::load_document(path)?;
+        self.vector_store.add_document(&text)
     }
 
     pub fn get_response(&mut self, prompt: &str) -> Result<String> {
         tracing::debug!("Generating response for prompt: {}", prompt);
-        
-        // Format the prompt for Gemma chat format
-        let formatted_prompt = format!("<start_of_turn>user\n{}<end_of_turn>\n<start_of_turn>model\n", prompt);
+
+        let context = self.vector_store.search(prompt, 3)?.join("\n");
+
+        let formatted_prompt = if !context.is_empty() {
+            format!("<start_of_turn>user\nContext:\n{}\n\nQuestion:{}\n<end_of_turn>\n<start_of_turn>model\n", context, prompt)
+        } else {
+            format!("<start_of_turn>user\n{}\n<end_of_turn>\n<start_of_turn>model\n", prompt)
+        };
         
         let tokens = self.tokenizer
             .encode(formatted_prompt, true)

@@ -49,6 +49,8 @@
 
 mod llm;
 mod ui;
+mod doc_loader;
+mod vector_store;
 
 use dioxus::prelude::*;
 use dioxus_logger;

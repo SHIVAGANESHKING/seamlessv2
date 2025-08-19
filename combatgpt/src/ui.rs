@@ -188,6 +188,7 @@
 use crate::llm::LLM;
 use dioxus::prelude::*;
 use std::collections::VecDeque;
+use rfd::FileDialog;
 
 #[derive(Clone, PartialEq)]
 pub struct Message {
@@ -282,9 +283,38 @@ pub fn ChatUI(mut llm: Signal<Option<LLM>>) -> Element {
             
             // Header
             div {
-                style: "background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center;",
-                h1 { style: "margin: 0; font-size: 24px;", "CombatGPT Chat" }
-                p { style: "margin: 5px 0 0 0; opacity: 0.9; font-size: 14px;", "Powered by Gemma 2B" }
+                style: "background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; display: flex; justify-content: space-between; align-items: center;",
+                div {
+                    h1 { style: "margin: 0; font-size: 24px;", "CombatGPT Chat" }
+                    p { style: "margin: 5px 0 0 0; opacity: 0.9; font-size: 14px;", "Powered by Gemma 2B" }
+                }
+                button {
+                    style: "padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer;",
+                    onclick: move |_| {
+                        let file = FileDialog::new()
+                            .add_filter("text & pdf", &["txt", "pdf"])
+                            .pick_file();
+
+                        if let Some(file_path) = file {
+                            spawn(async move {
+                                let mut llm_guard = llm.write();
+                                if let Some(llm_instance) = llm_guard.as_mut() {
+                                    match llm_instance.add_document(&file_path) {
+                                        Ok(_) => {
+                                            let msg = Message::new("System".to_string(), format!("Successfully loaded document: {}", file_path.display()));
+                                            messages.write().push_back(msg);
+                                        }
+                                        Err(e) => {
+                                            let msg = Message::new("System".to_string(), format!("Failed to load document: {}", e));
+                                            messages.write().push_back(msg);
+                                        }
+                                    }
+                                }
+                            });
+                        }
+                    },
+                    "Load Document"
+                }
             }
 
             // Messages area

@@ -50,6 +50,11 @@ serde_json = "1.0.115"
 tokio = { version = "1.36.0", features = ["full"] }
 tracing = "0.1.40"
 chrono = { version = "0.4", features = ["serde"] }
+pdf-extract = "0.6.4"
+rust-bert = "0.22.0"
+native-tls = "0.2.12"
+rfd = "0.14.1"
+
 
 # Optional: Enable CUDA support if you have it
 # candle-cuda-kernels = { version = "0.9.1", optional = true }
